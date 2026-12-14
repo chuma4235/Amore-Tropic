@@ -1,0 +1,10 @@
+<!doctype html>
+<html><head><meta charset="UTF-8"><title>AMORA</title></head>
+<body>
+<script>
+  const base = "/Amore-Tropic/";
+  const path = window.location.pathname.replace(base, "");
+  window.history.replaceState(null, "", base + "#" + path);
+  window.location.reload();
+</script>
+</body></html>
