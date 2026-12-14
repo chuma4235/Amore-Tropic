@@ -66,7 +66,7 @@ function Logo({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function AuthScreen() {
+function AuthScreen({ onEnterDemo }: { onEnterDemo: () => void }) {
   const { signIn: signInWithPassword } = useSignInWithEmailPassword(api.auth);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -122,6 +122,9 @@ function AuthScreen() {
             onClick={() => void submitPassword()}
           >
             {busy ? "Procesando..." : "Iniciar sesión"}
+          </button>
+          <button className="secondary-button demo-button" type="button" onClick={onEnterDemo}>
+            Ver demo con datos ficticios
           </button>
         </div>
       </section>
@@ -316,6 +319,109 @@ function EmptyPage({ icon, title, text }: { icon: ReactNode; title: string; text
   );
 }
 
+const demoProfiles = [
+  {
+    userId: "demo-1",
+    name: "María, 24",
+    municipality: "Villa Tunari",
+    career: "Turismo",
+    bio: "Disfruto conocer lugares nuevos, la música y las tardes tranquilas.",
+    interests: ["Naturaleza", "Música", "Viajes", "Gastronomía"],
+    photos: [],
+  },
+  {
+    userId: "demo-2",
+    name: "Andrés, 26",
+    municipality: "Chimoré",
+    career: "Agronomía",
+    bio: "Me gusta el deporte, aprender cosas nuevas y compartir con amigos.",
+    interests: ["Deportes", "Naturaleza", "Tecnología"],
+    photos: [],
+  },
+  {
+    userId: "demo-3",
+    name: "Lucía, 23",
+    municipality: "Shinahota",
+    career: "Diseño",
+    bio: "Fan de la fotografía, el arte y descubrir cafeterías locales.",
+    interests: ["Fotografía", "Arte", "Cine y series"],
+    photos: [],
+  },
+];
+
+function DemoDiscover() {
+  const [index, setIndex] = useState(0);
+  const profile = demoProfiles[index];
+
+  return (
+    <div className="page-content discover-page">
+      <header className="page-header">
+        <div><span className="eyebrow">Perfiles de ejemplo</span><h1>Descubrir</h1></div>
+        <button className="icon-button" type="button" aria-label="Filtros de demostración" disabled><SlidersHorizontal size={20} /></button>
+      </header>
+      {profile ? (
+        <section className="profile-discovery">
+          <article className="discovery-card">
+            <div className="discovery-photo">
+              <div className="photo-placeholder"><UserRound size={74} /><span>Foto de ejemplo</span></div>
+              <div className="photo-overlay" />
+              <div className="card-info">
+                <h2>{profile.name} <span>•</span></h2>
+                <p><MapPin size={15} /> {profile.municipality}</p>
+                <p><GraduationCap size={15} /> {profile.career}</p>
+              </div>
+            </div>
+            <div className="card-details">
+              <p>{profile.bio}</p>
+              <div className="tag-row">{profile.interests.map((interest) => <span key={interest}>{interest}</span>)}</div>
+            </div>
+          </article>
+          <div className="action-row">
+            <button className="round-action pass" type="button" onClick={() => setIndex((current) => current + 1)} aria-label="Pasar perfil de ejemplo"><X size={26} /></button>
+            <button className="round-action like" type="button" onClick={() => setIndex((current) => current + 1)} aria-label="Me gusta perfil de ejemplo"><Heart size={27} fill="currentColor" /></button>
+          </div>
+        </section>
+      ) : (
+        <section className="empty-state">
+          <span><Compass size={30} /></span>
+          <h2>Fin de los perfiles de ejemplo</h2>
+          <p>Sal de la demo y vuelve a entrar para verlos otra vez.</p>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function DemoProfileSettings() {
+  const [theme, setTheme] = useState(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+
+  function toggleTheme() {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem("amora-theme", next);
+  }
+
+  return (
+    <div className="page-content">
+      <header className="page-header"><div><span className="eyebrow">Cuenta de ejemplo</span><h1>Mi perfil</h1></div></header>
+      <section className="settings-card">
+        <div className="settings-profile">
+          <div className="avatar"><UserRound /></div>
+          <div><h2>Alex Demo</h2><p>Villa Tunari</p></div>
+          <span className="eyebrow">Demo</span>
+        </div>
+        <div className="settings-list">
+          <button type="button"><span><UserRound /> Información personal</span><ChevronRight /></button>
+          <button type="button"><span><Camera /> Fotografías</span><ChevronRight /></button>
+          <button type="button"><span><ShieldCheck /> Privacidad y seguridad</span><ChevronRight /></button>
+          <button type="button" onClick={toggleTheme}><span>{theme === "dark" ? <Sun /> : <Moon />} Apariencia</span><strong>{theme === "dark" ? "Oscuro" : "Claro"}</strong></button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 function ProfileSettings() {
   const profile = useQuery(api.profiles.getMine);
   const { signOut } = useAuthActions();
@@ -349,7 +455,7 @@ function ProfileSettings() {
   );
 }
 
-function AppShell() {
+function AppShell({ demoMode = false, onExitDemo }: { demoMode?: boolean; onExitDemo?: () => void }) {
   const [page, setPage] = useState<Page>("discover");
 
   const nav = [
@@ -375,11 +481,12 @@ function AppShell() {
         <button className="sidebar-security" type="button"><ShieldCheck size={18} /><span>Centro de seguridad</span></button>
       </aside>
       <main className="main-area">
-        {page === "discover" && <Discover />}
+        {demoMode && <div className="demo-banner" role="status"><span>Modo demo: perfiles ficticios. Las acciones no se guardan.</span><button type="button" onClick={onExitDemo}>Salir de demo</button></div>}
+        {page === "discover" && (demoMode ? <DemoDiscover /> : <Discover />)}
         {page === "activity" && <EmptyPage icon={<Heart />} title="Actividad" text="Tus likes y actividad aparecerán aquí." />}
         {page === "matches" && <EmptyPage icon={<Heart />} title="Matches" text="Cuando dos personas se elijan, el match aparecerá aquí." />}
         {page === "messages" && <EmptyPage icon={<MessageCircle />} title="Mensajes" text="Tus conversaciones entre matches aparecerán aquí." />}
-        {page === "profile" && <ProfileSettings />}
+        {page === "profile" && (demoMode ? <DemoProfileSettings /> : <ProfileSettings />)}
       </main>
       <nav className="mobile-nav" aria-label="Navegación principal">
         {nav.map((item) => (
@@ -394,17 +501,19 @@ function AppShell() {
 
 export default function App() {
   const { isAuthenticated, isLoading } = useConvexAuth();
-  const profile = useQuery(api.profiles.getMine);
+  const [demoMode, setDemoMode] = useState(false);
+  const profile = useQuery(api.profiles.getMine, isAuthenticated && !demoMode ? {} : "skip");
 
   useEffect(() => {
     const saved = localStorage.getItem("amora-theme");
     if (saved) document.documentElement.dataset.theme = saved;
   }, []);
 
+  if (demoMode) return <AppShell demoMode onExitDemo={() => setDemoMode(false)} />;
   if (isLoading) {
     return <div className="loading-screen"><Logo /><div className="loading-ring" /></div>;
   }
-  if (!isAuthenticated) return <AuthScreen />;
+  if (!isAuthenticated) return <AuthScreen onEnterDemo={() => setDemoMode(true)} />;
   if (profile === undefined) return <div className="loading-screen"><Logo /><div className="loading-ring" /></div>;
   if (profile === null) return <Onboarding />;
   return <AppShell />;

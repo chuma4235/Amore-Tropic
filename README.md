@@ -11,6 +11,8 @@ npm run dev
 
 El frontend usa Vite, React y TypeScript. Convex es el backend central.
 
+La pantalla de inicio permite entrar a una demostración con perfiles ficticios. Las interacciones de la demo son locales y no se guardan ni usan datos reales.
+
 ## Configuración y despliegue de Convex
 
 1. En una terminal local ejecuta `npx convex dev` y autentícate con la cuenta propietaria del despliegue `stoic-mandrill-63`.
