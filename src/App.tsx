@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth } from "convex/react";
 import { useSignInWithEmailPassword, useSignUpWithEmailPassword } from "@convex-dev/auth/methods/email-password/react";
-import { useSignInWithGoogle } from "@convex-dev/auth/methods/google/react";
+import { useCompleteSignUpWithEmailPassword } from "@convex-dev/auth/methods/email-password/react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../convex/_generated/api";
 import {
@@ -68,7 +68,6 @@ function Logo({ compact = false }: { compact?: boolean }) {
 }
 
 function AuthScreen({ mode }: { mode: "login" | "register" }) {
-  const { signIn: signInWithGoogle } = useSignInWithGoogle(api.auth);
   const { signIn: signInWithPassword } = useSignInWithEmailPassword(api.auth);
   const { signUp } = useSignUpWithEmailPassword(api.auth);
   const [email, setEmail] = useState("");
@@ -119,12 +118,7 @@ function AuthScreen({ mode }: { mode: "login" | "register" }) {
               ? "Retoma las conversaciones que te esperan."
               : "Debes tener 18 años o más para usar AMORA."}
           </p>
-
-          <button className="google-button" type="button" onClick={() => void signInWithGoogle()} disabled={busy}>
-            <span className="google-g">G</span>
-            Continuar con Google
-          </button>
-          <div className="divider"><span>o con correo</span></div>
+          <p className="auth-test-note">Registro por correo en modo de prueba; los correos solo se entregan a destinatarios de prueba de Resend.</p>
 
           <label className="field">
             <span>Correo electrónico</span>
@@ -132,14 +126,14 @@ function AuthScreen({ mode }: { mode: "login" | "register" }) {
           </label>
           <label className="field">
             <span>Contraseña</span>
-            <div className="input-wrap"><LockKeyhole size={17} /><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mínimo 8 caracteres" /></div>
+            <div className="input-wrap"><LockKeyhole size={17} /><input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mínimo 10 caracteres" /></div>
           </label>
 
           {error && <div className="form-error">{error}</div>}
           <button
             className="primary-button"
             type="button"
-            disabled={busy || !email || password.length < 8}
+            disabled={busy || !email || password.length < 10}
             onClick={() => void submitPassword(mode === "login" ? "signIn" : "signUp")}
           >
             {busy ? "Procesando..." : mode === "login" ? "Iniciar sesión" : "Crear cuenta"}
@@ -148,8 +142,40 @@ function AuthScreen({ mode }: { mode: "login" | "register" }) {
           {mode === "login" && <button className="text-button" type="button">¿Olvidaste tu contraseña?</button>}
           <p className="auth-switch">
             {mode === "login" ? "¿Aún no tienes cuenta?" : "¿Ya tienes una cuenta?"}{" "}
-            <a href={mode === "login" ? "/register" : "/login"}>{mode === "login" ? "Crear cuenta" : "Iniciar sesión"}</a>
+            <a href={`${import.meta.env.BASE_URL}${mode === "login" ? "register" : "login"}`}>{mode === "login" ? "Crear cuenta" : "Iniciar sesión"}</a>
           </p>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function VerifyEmail({ emailCode }: { emailCode: string }) {
+  const state = useCompleteSignUpWithEmailPassword(api.auth, { emailCode });
+  const message =
+    state.status === "loading"
+      ? "Verificando tu correo..."
+      : state.status === "complete"
+        ? "Correo verificado. Tu perfil está listo para configurarse."
+        : "No se pudo verificar el enlace. Ábrelo en el mismo navegador donde comenzaste el registro o solicita otro.";
+
+  return (
+    <main className="auth-shell">
+      <section className="auth-visual">
+        <Logo />
+        <div className="auth-visual-copy">
+          <span className="eyebrow">Un último paso</span>
+          <h1>Confirma tu correo para continuar.</h1>
+        </div>
+      </section>
+      <section className="auth-panel">
+        <div className="auth-card">
+          <span className="auth-kicker">Verificación de cuenta</span>
+          <h2>{state.status === "complete" ? "¡Listo!" : state.status === "loading" ? "Un momento..." : "Enlace no válido"}</h2>
+          <p className="auth-subtitle">{message}</p>
+          {state.status !== "loading" && (
+            <a className="primary-button auth-link-button" href={`${import.meta.env.BASE_URL}login`}>Volver al inicio</a>
+          )}
         </div>
       </section>
     </main>
@@ -422,7 +448,8 @@ function AppShell() {
 export default function App() {
   const { isAuthenticated, isLoading } = useConvexAuth();
   const profile = useQuery(api.profiles.getMine);
-  const path = window.location.pathname;
+  const path = `${window.location.pathname}${window.location.hash}`;
+  const emailCode = getEmailCode();
 
   useEffect(() => {
     const saved = localStorage.getItem("amora-theme");
@@ -432,8 +459,15 @@ export default function App() {
   if (isLoading) {
     return <div className="loading-screen"><Logo /><div className="loading-ring" /></div>;
   }
-  if (!isAuthenticated) return <AuthScreen mode={path === "/register" ? "register" : "login"} />;
+  if (!isAuthenticated && emailCode) return <VerifyEmail emailCode={emailCode} />;
+  if (!isAuthenticated) return <AuthScreen mode={path.endsWith("/register") ? "register" : "login"} />;
   if (profile === undefined) return <div className="loading-screen"><Logo /><div className="loading-ring" /></div>;
   if (profile === null) return <Onboarding />;
   return <AppShell />;
+}
+
+function getEmailCode() {
+  const hashQuery = window.location.hash.split("?")[1];
+  const search = hashQuery ?? window.location.search.slice(1);
+  return new URLSearchParams(search).get("code");
 }

@@ -11,25 +11,23 @@ npm run dev
 
 El frontend usa Vite, React y TypeScript. Convex es el backend central.
 
-## Configuración de Convex
+## Configuración y despliegue de Convex
 
-1. Ejecuta `npx convex dev` e inicia sesión en la cuenta propietaria del proyecto.
-2. Vincula el directorio al despliegue `stoic-mandrill-63`.
-3. Configura los proveedores de autenticación en Convex:
-   - Google OAuth.
-   - Password para correo y contraseña.
-4. Define en Convex las variables secretas del proveedor Google.
-5. Ejecuta `npx convex deploy` para publicar las funciones y tablas.
+1. En una terminal local ejecuta `npx convex dev` y autentícate con la cuenta propietaria del despliegue `stoic-mandrill-63`.
+2. Selecciona el proyecto existente y el despliegue de desarrollo. Convex generará los tipos oficiales en `convex/_generated/`.
+3. En los ajustes del despliegue de Convex, configura estas variables de entorno:
+   - `RESEND_API_KEY`
+   - `AUTH_EMAIL_FROM` (dominio propio verificado para producción; para pruebas, `AMORA <onboarding@resend.dev>`)
+4. Verifica tu dominio de envío en Resend antes de permitir que usuarios reales reciban correos. Sin dominio verificado, Resend solo permite envíos de prueba.
+5. Cuando `npx convex dev` termine de publicar el esquema y las funciones, ejecuta `npx convex deploy` para producción.
 
-Las credenciales privadas no deben almacenarse en este repositorio.
+Nunca guardes secretos en el frontend, `.env.example` ni en Git. `.env.local` está excluido del repositorio.
 
-## Google OAuth
+Google OAuth está pospuesto y no está activo en esta versión. Cuando se habilite, configura credenciales OAuth en Google Cloud y autoriza `https://stoic-mandrill-63.convex.site/oauth/google/callback`.
 
-Crea una credencial OAuth en Google Cloud, autoriza el dominio de GitHub Pages y configura el callback proporcionado por Convex Auth. No compartas el secreto de cliente en el frontend.
+## Conexión del frontend
 
-## Correo electrónico
-
-Para verificaciones y recuperación por correo se requiere configurar un proveedor compatible, como Resend, desde el entorno de Convex.
+La URL pública de Convex está definida en `.env.example` y en el workflow de GitHub Pages. Para desarrollo local, crea `.env.local` con `VITE_CONVEX_URL=https://stoic-mandrill-63.convex.cloud`.
 
 ## GitHub Pages
 

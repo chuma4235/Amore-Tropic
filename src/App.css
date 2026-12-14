@@ -45,6 +45,7 @@ button { cursor: pointer; }
 .auth-kicker { color: var(--pink); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1.6px; }
 .auth-card h2 { margin: 8px 0 8px; color: var(--ink); font-size: 34px; letter-spacing: -1.3px; }
 .auth-subtitle { margin: 0 0 26px; color: var(--muted); font-size: 14px; }
+.auth-test-note { margin: -14px 0 20px; border-left: 2px solid var(--pink); padding: 2px 0 2px 10px; color: var(--muted); font-size: 11px; line-height: 1.5; }
 .google-button, .primary-button, .secondary-button { width: 100%; min-height: 48px; border-radius: 12px; font-weight: 750; display: flex; align-items: center; justify-content: center; gap: 9px; }
 .google-button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
 .google-g { font-size: 17px; font-weight: 900; color: #4285f4; }

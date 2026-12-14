@@ -4,7 +4,7 @@
 <script>
   const base = "/Amore-Tropic/";
   const path = window.location.pathname.replace(base, "");
-  window.history.replaceState(null, "", base + "#" + path);
+  window.history.replaceState(null, "", base + "#/" + path + window.location.search);
   window.location.reload();
 </script>
 </body></html>
