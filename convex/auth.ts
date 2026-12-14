@@ -7,17 +7,7 @@ const auth = setupConvexAuth({ component: components.auth });
 
 export const { signOut, refreshSession, isAuthenticated } = auth;
 
-export const {
-  signUpWithEmailPassword,
-  completeSignUpWithEmailPassword,
-  signInWithEmailPassword,
-  changePassword,
-  startPasswordRecovery,
-  checkPasswordRecovery,
-  completePasswordRecovery,
-  startChangeEmail,
-  completeChangeEmail,
-} = setupEmailPassword(auth, {
+export const { signInWithEmailPassword } = setupEmailPassword(auth, {
   component: components.authEmail,
   passwordComponent: components.authPassword,
   emailSender: {

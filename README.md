@@ -17,8 +17,8 @@ El frontend usa Vite, React y TypeScript. Convex es el backend central.
 2. Selecciona el proyecto existente y el despliegue de desarrollo. Convex generará los tipos oficiales en `convex/_generated/`.
 3. En los ajustes del despliegue de Convex, configura estas variables de entorno:
    - `RESEND_API_KEY`
-   - `AUTH_EMAIL_FROM` (dominio propio verificado para producción; para pruebas, `AMORA <onboarding@resend.dev>`)
-4. Verifica tu dominio de envío en Resend antes de permitir que usuarios reales reciban correos. Sin dominio verificado, Resend solo permite envíos de prueba.
+   - `AUTH_EMAIL_FROM` (por ejemplo, `AMORA <auth@tu-dominio-verificado.com>`)
+4. El registro por correo permanece desactivado hasta verificar un dominio remitente en Resend. Convex Auth envía los correos de verificación en modo de envío real.
 5. Cuando `npx convex dev` termine de publicar el esquema y las funciones, ejecuta `npx convex deploy` para producción.
 
 Nunca guardes secretos en el frontend, `.env.example` ni en Git. `.env.local` está excluido del repositorio.

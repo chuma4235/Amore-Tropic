@@ -1,8 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth } from "convex/react";
-import { useSignInWithEmailPassword, useSignUpWithEmailPassword } from "@convex-dev/auth/methods/email-password/react";
-import { useCompleteSignUpWithEmailPassword } from "@convex-dev/auth/methods/email-password/react";
+import { useSignInWithEmailPassword } from "@convex-dev/auth/methods/email-password/react";
 import { useMutation, useQuery } from "convex/react";
 import { api } from "../convex/_generated/api";
 import {
@@ -67,29 +66,19 @@ function Logo({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function AuthScreen({ mode }: { mode: "login" | "register" }) {
+function AuthScreen() {
   const { signIn: signInWithPassword } = useSignInWithEmailPassword(api.auth);
-  const { signUp } = useSignUpWithEmailPassword(api.auth);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function submitPassword(flow: "signIn" | "signUp") {
+  async function submitPassword() {
     setBusy(true);
     setError("");
     try {
-      if (flow === "signUp") {
-        const result = await signUp({ email, password });
-        if (result.success) {
-          setError("Cuenta creada. Revisa tu correo para completar la verificación.");
-        } else {
-          setError("No se pudo crear la cuenta. Revisa tus datos.");
-        }
-      } else {
-        const result = await signInWithPassword({ email, password });
-        if (result.status === "error") setError("Correo o contraseña incorrectos.");
-      }
+      const result = await signInWithPassword({ email, password });
+      if (result.status === "error") setError("Correo o contraseña incorrectos.");
     } catch {
       setError("No se pudo completar la acción. Revisa tus datos y la configuración de Convex.");
     } finally {
@@ -111,14 +100,10 @@ function AuthScreen({ mode }: { mode: "login" | "register" }) {
 
       <section className="auth-panel">
         <div className="auth-card">
-          <span className="auth-kicker">{mode === "login" ? "Bienvenida de nuevo" : "Crea tu cuenta"}</span>
-          <h2>{mode === "login" ? "Iniciar sesión" : "Únete a AMORA"}</h2>
-          <p className="auth-subtitle">
-            {mode === "login"
-              ? "Retoma las conversaciones que te esperan."
-              : "Debes tener 18 años o más para usar AMORA."}
-          </p>
-          <p className="auth-test-note">Registro por correo en modo de prueba; los correos solo se entregan a destinatarios de prueba de Resend.</p>
+          <span className="auth-kicker">Bienvenida de nuevo</span>
+          <h2>Iniciar sesión</h2>
+          <p className="auth-subtitle">Retoma las conversaciones que te esperan.</p>
+          <p className="auth-test-note">El registro de nuevas cuentas está temporalmente pausado mientras configuramos el envío seguro de correos.</p>
 
           <label className="field">
             <span>Correo electrónico</span>
@@ -134,48 +119,10 @@ function AuthScreen({ mode }: { mode: "login" | "register" }) {
             className="primary-button"
             type="button"
             disabled={busy || !email || password.length < 10}
-            onClick={() => void submitPassword(mode === "login" ? "signIn" : "signUp")}
+            onClick={() => void submitPassword()}
           >
-            {busy ? "Procesando..." : mode === "login" ? "Iniciar sesión" : "Crear cuenta"}
+            {busy ? "Procesando..." : "Iniciar sesión"}
           </button>
-
-          {mode === "login" && <button className="text-button" type="button">¿Olvidaste tu contraseña?</button>}
-          <p className="auth-switch">
-            {mode === "login" ? "¿Aún no tienes cuenta?" : "¿Ya tienes una cuenta?"}{" "}
-            <a href={`${import.meta.env.BASE_URL}${mode === "login" ? "register" : "login"}`}>{mode === "login" ? "Crear cuenta" : "Iniciar sesión"}</a>
-          </p>
-        </div>
-      </section>
-    </main>
-  );
-}
-
-function VerifyEmail({ emailCode }: { emailCode: string }) {
-  const state = useCompleteSignUpWithEmailPassword(api.auth, { emailCode });
-  const message =
-    state.status === "loading"
-      ? "Verificando tu correo..."
-      : state.status === "complete"
-        ? "Correo verificado. Tu perfil está listo para configurarse."
-        : "No se pudo verificar el enlace. Ábrelo en el mismo navegador donde comenzaste el registro o solicita otro.";
-
-  return (
-    <main className="auth-shell">
-      <section className="auth-visual">
-        <Logo />
-        <div className="auth-visual-copy">
-          <span className="eyebrow">Un último paso</span>
-          <h1>Confirma tu correo para continuar.</h1>
-        </div>
-      </section>
-      <section className="auth-panel">
-        <div className="auth-card">
-          <span className="auth-kicker">Verificación de cuenta</span>
-          <h2>{state.status === "complete" ? "¡Listo!" : state.status === "loading" ? "Un momento..." : "Enlace no válido"}</h2>
-          <p className="auth-subtitle">{message}</p>
-          {state.status !== "loading" && (
-            <a className="primary-button auth-link-button" href={`${import.meta.env.BASE_URL}login`}>Volver al inicio</a>
-          )}
         </div>
       </section>
     </main>
@@ -448,8 +395,6 @@ function AppShell() {
 export default function App() {
   const { isAuthenticated, isLoading } = useConvexAuth();
   const profile = useQuery(api.profiles.getMine);
-  const path = `${window.location.pathname}${window.location.hash}`;
-  const emailCode = getEmailCode();
 
   useEffect(() => {
     const saved = localStorage.getItem("amora-theme");
@@ -459,15 +404,8 @@ export default function App() {
   if (isLoading) {
     return <div className="loading-screen"><Logo /><div className="loading-ring" /></div>;
   }
-  if (!isAuthenticated && emailCode) return <VerifyEmail emailCode={emailCode} />;
-  if (!isAuthenticated) return <AuthScreen mode={path.endsWith("/register") ? "register" : "login"} />;
+  if (!isAuthenticated) return <AuthScreen />;
   if (profile === undefined) return <div className="loading-screen"><Logo /><div className="loading-ring" /></div>;
   if (profile === null) return <Onboarding />;
   return <AppShell />;
-}
-
-function getEmailCode() {
-  const hashQuery = window.location.hash.split("?")[1];
-  const search = hashQuery ?? window.location.search.slice(1);
-  return new URLSearchParams(search).get("code");
 }
